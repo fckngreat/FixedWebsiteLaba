@@ -42,17 +42,27 @@ export const InscriptionsProvider = ({ children }) => {
                 setError(null);
                 const response = await fetch('/api/inscriptions');
 
+                if (response.status === 401) {
+                    if (!controller.signal.aborted) {
+                        setInscriptions([]);
+                        setIsLoading(false);
+                    }
+                    return;
+                }
+
                 if (!response.ok) {
                     throw new Error("Ошибка загрузки регистраций.");
                 }
 
                 const data = await response.json();
-                setInscriptions(data);
+                if (!controller.signal.aborted) setInscriptions(data);
             } catch (err) {
-                setError(err);
-                console.error("Ошибка при получении регистраций:", err);
+                if (err.name !== 'AbortError') {
+                    setError(err);
+                    console.error("Ошибка при получении регистраций:", err);
+                }
             } finally {
-                setIsLoading(false);
+                if (!controller.signal.aborted) setIsLoading(false);
             }
         })();
     }, []);
@@ -99,9 +109,6 @@ export const InscriptionsProvider = ({ children }) => {
         }
 
         const data = await response.json();
-        const removed = inscriptions.find(item => item.id === id);
-        if (removed) cachedUserInscriptions.current.push(removed);
-        // Bug corrigé : utilisation de 'inscription' au lieu de 'event'
         setInscriptions(prevInscriptions => prevInscriptions.filter(inscription => inscription.id !== id));
         return data;
     }, [inscriptions]);

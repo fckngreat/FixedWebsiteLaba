@@ -60,10 +60,9 @@ export default function NewEvent() {
         if (!date) {
             newErrors.date = 'Укажите дату мероприятия';
         } else {
-            const selectedDate = new Date(date);
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            if (selectedDate < today) {
+            // Compare date-only strings (YYYY-MM-DD) to avoid UTC vs local timezone mismatches
+            const todayStr = new Date().toISOString().slice(0, 10);
+            if (date < todayStr) {
                 newErrors.date = "Дата должна быть в будущем";
             }
         }
